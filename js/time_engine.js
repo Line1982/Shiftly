@@ -176,4 +176,17 @@ export class TimeEngine {
     if (m === 0) return `${sign}${h} h`;
     return `${sign}${h} h ${m} m`;
   }
+
+  /**
+   * Returns the German weekday name (e.g. 'Montag') for a YYYY-MM-DD date string.
+   */
+  static getGermanWeekday(dateStr) {
+    if (!dateStr) return '';
+    const parts = String(dateStr).split('-').map(Number);
+    if (parts.length !== 3 || parts.some(isNaN)) return '';
+    const d = new Date(parts[0], parts[1] - 1, parts[2]);
+    if (isNaN(d.getTime())) return '';
+    const weekdays = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
+    return weekdays[d.getDay()] || '';
+  }
 }

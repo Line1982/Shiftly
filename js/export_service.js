@@ -63,17 +63,18 @@ export class ExportService {
    * Generates and downloads a CSV timesheet file for the given aggregated date range (without earnings).
    */
   static exportDateRangeCsv(aggregation) {
-    const { startDate, endDate, records, totalHours, periodOvertimeDelta } = aggregation;
+    const { startDate, endDate, records, totalHours } = aggregation;
     const lines = [];
 
     // Header
-    lines.push(['Datum', 'Typ', 'Beginn', 'Ende', 'Pause (Min)', 'Stunden', 'Notiz'].map(this.escapeCsv).join(';'));
+    lines.push(['Datum', 'Wochentag', 'Typ', 'Beginn', 'Ende', 'Pause (Min)', 'Stunden', 'Notiz'].map(this.escapeCsv).join(';'));
 
     // Rows
     for (const r of records) {
       const typeLabel = r.type === 'vacation' ? 'Urlaub' : 'Arbeit';
       lines.push([
         r.date,
+        TimeEngine.getGermanWeekday(r.date),
         typeLabel,
         r.start_time || '',
         r.end_time || '',
@@ -84,7 +85,7 @@ export class ExportService {
     }
 
     // Summary row
-    lines.push(['SUMME', '', '', '', '', String(totalHours).replace('.', ','), `Saldo: ${String(periodOvertimeDelta).replace('.', ',')} h`].map(this.escapeCsv).join(';'));
+    lines.push(['SUMME', '', '', '', '', '', String(totalHours).replace('.', ','), ''].map(this.escapeCsv).join(';'));
 
     const csvContent = '\uFEFF' + lines.join('\r\n');
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -152,12 +153,11 @@ export class ExportService {
     const pageH = 841.89;
     const margin = 36;
     const contentW = pageW - margin * 2;
-    const colWidths = [78, 52, 52, 68, contentW - 250];
+    const colWidths = [68, 68, 50, 50, 68, contentW - 304];
     const rowH = 19;
 
     const userDisplay = config.userName || 'Mitarbeiter/in';
     const employerDisplay = config.employerName || 'Arbeitgeber';
-    const periodDeltaStr = `${agg.periodOvertimeDelta > 0 ? '+' : ''}${TimeEngine.formatHoursPretty(agg.periodOvertimeDelta)}`;
     const lifetimeStr = `${lifetimeOvertime > 0 ? '+' : ''}${TimeEngine.formatHoursPretty(lifetimeOvertime)}`;
 
     const pages = [];
@@ -185,12 +185,12 @@ export class ExportService {
     };
 
     const drawTableHeader = () => {
-      const headers = ['Datum', 'Beginn', 'Ende', 'Stunden', 'Notiz'];
+      const headers = ['Datum', 'Wochentag', 'Beginn', 'Ende', 'Stunden', 'Notiz'];
       const topY = y;
       let cx = margin;
       for (let i = 0; i < headers.length; i++) {
         addRect(cx, topY - rowH, colWidths[i], rowH, 0.94, true);
-        if (i === 3) {
+        if (i === 4) {
           addRightText(headers[i], cx + colWidths[i] - 5, topY - 13, 9.5, true);
         } else {
           addText(headers[i], cx + 5, topY - 13, 9.5, true);
@@ -239,9 +239,10 @@ export class ExportService {
 
       const isVac = r.type === 'vacation';
       const noteRaw = r.note || (isVac ? 'Urlaub' : '');
-      const noteTrunc = noteRaw.length > 52 ? `${noteRaw.slice(0, 49)}...` : noteRaw;
+      const noteTrunc = noteRaw.length > 42 ? `${noteRaw.slice(0, 39)}...` : noteRaw;
       const cells = [
         r.date,
+        TimeEngine.getGermanWeekday(r.date),
         isVac ? '-' : (r.start_time || '-'),
         isVac ? '-' : (r.end_time || '-'),
         TimeEngine.formatHoursPretty(r.net_hours),
@@ -250,7 +251,7 @@ export class ExportService {
 
       for (let i = 0; i < cells.length; i++) {
         addRect(cx, topY - rowH, colWidths[i], rowH, null, true);
-        if (i === 3) {
+        if (i === 4) {
           addRightText(cells[i], cx + colWidths[i] - 5, topY - 13, 9, true);
         } else {
           addText(cells[i], cx + 5, topY - 13, 9, false);
@@ -266,15 +267,14 @@ export class ExportService {
       cmds = [];
       y = pageH - margin;
     }
-    const sumLabelW = colWidths[0] + colWidths[1] + colWidths[2];
+    const sumLabelW = colWidths[0] + colWidths[1] + colWidths[2] + colWidths[3];
     addRect(margin, y - rowH, sumLabelW, rowH, 0.92, true);
     addText('GESAMTSUMME:', margin + 5, y - 13, 9.5, true);
 
-    addRect(margin + sumLabelW, y - rowH, colWidths[3], rowH, 0.92, true);
-    addRightText(TimeEngine.formatHoursPretty(agg.totalHours), margin + sumLabelW + colWidths[3] - 5, y - 13, 9.5, true);
+    addRect(margin + sumLabelW, y - rowH, colWidths[4], rowH, 0.92, true);
+    addRightText(TimeEngine.formatHoursPretty(agg.totalHours), margin + sumLabelW + colWidths[4] - 5, y - 13, 9.5, true);
 
-    addRect(margin + sumLabelW + colWidths[3], y - rowH, colWidths[4], rowH, 0.92, true);
-    addText(`Saldo: ${periodDeltaStr}`, margin + sumLabelW + colWidths[3] + 5, y - 13, 9.5, true);
+    addRect(margin + sumLabelW + colWidths[4], y - rowH, colWidths[5], rowH, 0.92, true);
     y -= rowH + 18;
 
     addText(`Überstunden-Saldo gesamt: ${lifetimeStr}`, margin, y, 9, true);

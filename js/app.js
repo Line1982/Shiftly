@@ -1572,10 +1572,12 @@ class ShiftlyApp {
     let rowsHtml = '';
     for (const r of agg.records) {
       const isVac = r.type === 'vacation';
+      const weekday = TimeEngine.getGermanWeekday(r.date);
       const noteText = r.note || (isVac ? 'Urlaub' : '');
       rowsHtml += `
         <tr>
           <td>${r.date}</td>
+          <td>${weekday}</td>
           <td>${isVac ? '—' : (r.start_time || '—')}</td>
           <td>${isVac ? '—' : (r.end_time || '—')}</td>
           <td style="text-align: right; font-weight: 600;">${TimeEngine.formatHoursPretty(r.net_hours)}</td>
@@ -1610,6 +1612,7 @@ class ShiftlyApp {
         <thead>
           <tr>
             <th>Datum</th>
+            <th>Wochentag</th>
             <th>Beginn</th>
             <th>Ende</th>
             <th style="text-align: right;">Stunden</th>
@@ -1617,13 +1620,13 @@ class ShiftlyApp {
           </tr>
         </thead>
         <tbody>
-          ${rowsHtml || '<tr><td colspan="5" style="text-align:center;">Keine Einträge im Zeitraum.</td></tr>'}
+          ${rowsHtml || '<tr><td colspan="6" style="text-align:center;">Keine Einträge im Zeitraum.</td></tr>'}
         </tbody>
         <tfoot>
           <tr style="font-weight: 700; background: #eee;">
-            <td colspan="3">GESAMTSUMME:</td>
+            <td colspan="4">GESAMTSUMME:</td>
             <td style="text-align: right;">${TimeEngine.formatHoursPretty(agg.totalHours)}</td>
-            <td>Saldo: ${agg.periodOvertimeDelta > 0 ? '+' : ''}${TimeEngine.formatHoursPretty(agg.periodOvertimeDelta)}</td>
+            <td></td>
           </tr>
         </tfoot>
       </table>
